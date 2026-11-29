@@ -28,7 +28,7 @@ jobs:
       - name: Copy web app into www/
         run: |
           mkdir -p www
-          cp -r index.html manifest.webmanifest sw.js css js data icons www/
+          cp -r index.html manifest.webmanifest sw.js css js icons www/
 
       - name: Install Capacitor
         run: npm install --no-save --no-audit --no-fund @capacitor/cli@6.1.2 @capacitor/core@6.1.2 @capacitor/android@6.1.2

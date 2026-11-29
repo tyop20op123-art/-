@@ -389,3 +389,6 @@ svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width:
 @keyframes spin { to { transform: rotate(360deg); } }
 [hidden] { display: none !important; }
 .act.ai .circle { color: #111; border-color: transparent; background: linear-gradient(135deg, var(--gold), color-mix(in srgb, var(--gold) 50%, #fff)); font-size: 20px; }
+.example-box { margin: 4px 0 8px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--accent, var(--gold)) 10%, var(--surface)); border-inline-start: 3px solid var(--gold); }
+.example-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.example-box p { margin: 0; font-size: 16px; line-height: 1.8; color: var(--text-2); }

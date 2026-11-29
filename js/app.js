@@ -3,7 +3,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const CATS = window.CATEGORIES;
   const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
-  let SEED = window.SEED_CARDS; // יורחב בחבילת התוכן (data/pack.json) כשהיא נטענת
+  const SEED = window.SEED_CARDS; // כרטיסיות ערוכות בלבד (seed, seed-emunah, seed-deep)
 
   /* ───────── אחסון (עטוף ב-try/catch) ───────── */
   const store = {
@@ -196,8 +196,6 @@
     observe();
     feed.scrollTop = 0;
     ensureLoader();
-    state.epoch++;
-    injectFresh();
   }
   function ensureLoader() {
     if ($(".loader-card", feed)) return;
@@ -248,34 +246,11 @@
     renderGoal(bump);
   }
 
-  /* ───────── טעינה אינסופית (מקורות חיים + מיחזור) ───────── */
-  const pickCats = (n) => state.filter !== "all" ? Array(n).fill(state.filter)
-    : shuffle(state.favs.size ? [...state.favs, ...state.favs, ...CATS.map((c) => c.id)] : CATS.map((c) => c.id)).slice(0, n);
-
-  // בכל כניסה (ובכל החלפת טאב): מביאים תוכן חי חדש ומשלבים אותו בין הכרטיסיות הקרובות
-  async function injectFresh() {
-    const ep = state.epoch;
-    const results = await Promise.allSettled(pickCats(4).map((cat) => window.Sources.fetchLiveCard(cat)));
-    if (ep !== state.epoch) return; // הטאב הוחלף בינתיים
-    const added = admit(results.filter((r) => r.status === "fulfilled").map((r) => r.value));
-    added.forEach((c, i) => {
-      state.known.set(c.id, c);
-      const all = [...feed.querySelectorAll(".card")];
-      const cur = Math.max(0, all.indexOf(state.activeEl));
-      const ref = all[cur + 2 + i * 2] || $(".loader-card", feed);
-      const el = makeCardEl(c);
-      feed.insertBefore(el, ref); io.observe(el);
-    });
-  }
-
-  async function loadMore() {
+  /* ───────── טעינה אינסופית: רק כרטיסיות ערוכות (קודם מה שלא נראה, אחר כך מה שנראה הכי מזמן) ───────── */
+  function loadMore() {
     if (state.loading) return;
     state.loading = true;
-    const cats = pickCats(3);
-    const results = await Promise.allSettled(cats.map((cat) => window.Sources.fetchLiveCard(cat)));
-    let added = admit(results.filter((r) => r.status === "fulfilled").map((r) => r.value));
-    // אין רשת או שהכול כבר נראה – משלימים מהמאגר (קודם מה שלא נראה)
-    if (added.length < 2) added = added.concat(fallbackCards(5 - added.length));
+    const added = fallbackCards(5);
     const loader = $(".loader-card", feed);
     added.forEach((c) => {
       state.known.set(c.id, c);
@@ -476,6 +451,7 @@
       </section>` : ""}
       <div class="deep-sec">התובנה</div>
       <p class="deep-text"${dir}>${esc(c.body)}</p>
+      ${c.example ? `<div class="example-box"><div class="example-title">💡 בחיי היום-יום</div><p>${esc(c.example)}</p></div>` : ""}
       ${deep ? `<div class="deep-sec">הרחבה והקשר</div><p class="deep-text"${isLTR(deep) ? ' dir="ltr"' : ""}>${esc(deep)}</p>` : ""}
       <div class="deep-sec">השורה התחתונה</div>
       <ul class="takeaways"${dir}>${c.takeaways.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
@@ -622,20 +598,6 @@
 
   /* ───────── הפעלה ───────── */
   applyTheme(); renderTabs(); renderGoal();
-  // חבילת תוכן מוכנה מראש (עובדת גם בלי גישה לרשת החיצונית)
-  async function loadPack() {
-    try {
-      const r = await Promise.race([fetch("data/pack.json"), new Promise((_, j) => setTimeout(() => j(new Error("t")), 2500))]);
-      if (!r.ok) return;
-      const pack = await r.json();
-      if (!Array.isArray(pack)) return;
-      SEED = SEED.concat(pack.filter((c) => c && c.id && c.hook && c.body && CAT[c.category]));
-      SEED.forEach((c) => state.known.set(c.id, c));
-    } catch {}
-  }
-  loadPack().then(() => {
-    const deepId = (location.hash.match(/c=([\w-]+)/) || [])[1];
-    resetFeed(deepId && state.known.get(deepId));
-    window.Sources.hasServer();
-  });
+  const deepId = (location.hash.match(/c=([\w-]+)/) || [])[1];
+  resetFeed(deepId && state.known.get(deepId));
 })();
