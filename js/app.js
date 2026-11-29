@@ -116,7 +116,16 @@
   }
   // השלמה כשאין רשת: קודם מה שלא נראה, ואם אין – מה שנראה הכי מזמן
   function fallbackCards(n) {
-    const pool = (state.filter === "all" ? SEED : SEED.filter((c) => c.category === state.filter)).filter((c) => !state.feedKeys.has(keyOf(c)));
+    const all = state.filter === "all" ? SEED : SEED.filter((c) => c.category === state.filter);
+    let pool = all.filter((c) => !state.feedKeys.has(keyOf(c)));
+    // הכול כבר בפיד: מתחילים סבב חדש, מהכרטיסייה שנראתה הכי מזמן
+    // (בלי 3 האחרונות שבפיד, כדי שאותה כרטיסייה לא תופיע פעמיים ברצף)
+    if (!pool.length) {
+      const recent = [...feed.querySelectorAll(".card[data-id]")].slice(-3).map((el) => keyOf(state.known.get(el.dataset.id)));
+      state.feedKeys = new Set(recent);
+      pool = all.filter((c) => !state.feedKeys.has(keyOf(c)));
+      if (!pool.length) pool = all; // קטגוריה עם 3 כרטיסיות או פחות
+    }
     const fresh = shuffle(pool.filter((c) => !isSeen(c)));
     const pickd = fresh.length ? fresh.slice(0, n)
       : shuffle(pool.sort((a, b) => state.seen[keyOf(a)] - state.seen[keyOf(b)]).slice(0, n * 3)).slice(0, n);
